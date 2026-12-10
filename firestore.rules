@@ -1,0 +1,27 @@
+rules_version = '2';
+// Luật bảo mật cho bảng xếp hạng Ghép Hình.
+// Ai cũng đọc được bảng điểm; chỉ được THÊM điểm hợp lệ; không ai sửa/xoá được điểm từ app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{col}/{doc} {
+      allow read: if col in ['scores', 'scores_3', 'scores_4', 'scores_5', 'scores_6'];
+
+      allow create: if col in ['scores', 'scores_3', 'scores_4', 'scores_5', 'scores_6']
+        && request.resource.data.keys().hasOnly(['pid', 'name', 'score', 'size', 'rotate', 'timeMs', 'createdAt'])
+        && request.resource.data.keys().hasAll(['pid', 'name', 'score', 'size', 'rotate', 'timeMs', 'createdAt'])
+        && request.resource.data.pid is string && request.resource.data.pid.size() <= 64
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 20
+        && request.resource.data.size is int
+        && request.resource.data.size >= 3 && request.resource.data.size <= 6
+        && (col == 'scores' || col == 'scores_' + string(request.resource.data.size))
+        && request.resource.data.rotate is bool
+        && request.resource.data.timeMs is int && request.resource.data.timeMs >= 1000
+        && request.resource.data.score is int
+        && request.resource.data.score >= 1 && request.resource.data.score <= 11000
+        && request.resource.data.createdAt is timestamp;
+
+      allow update, delete: if false;
+    }
+  }
+}

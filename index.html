@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1530" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Ghép Hình</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <!-- Trang chủ -->
+    <section id="screen-home" class="screen active">
+      <header class="home-head">
+        <button class="icon-btn music-btn home-music" aria-label="Nhạc nền">🔊</button>
+        <h1>Ghép Hình</h1>
+        <p>Chọn một tấm ảnh để bắt đầu</p>
+      </header>
+      <button id="btn-continue" class="btn btn-primary wide hidden">▶ Chơi tiếp ván đang dở</button>
+      <label class="btn btn-upload wide">
+        <input id="file-input" type="file" accept="image/*" hidden />
+        📷 Tải ảnh từ máy
+      </label>
+      <button id="btn-rank" class="btn btn-secondary wide rank-entry">🏆 Bảng xếp hạng</button>
+      <h2 class="section-title">Kho ảnh có sẵn</h2>
+      <div id="sample-grid" class="sample-grid"></div>
+    </section>
+
+    <!-- Thiết lập -->
+    <section id="screen-setup" class="screen">
+      <div class="topbar">
+        <button class="icon-btn" data-nav="home" aria-label="Quay lại">←</button>
+        <span class="topbar-title">Thiết lập ván chơi</span>
+      </div>
+      <div class="setup-body">
+        <img id="setup-preview" class="setup-preview" alt="Ảnh đã chọn" />
+        <h3>Số mảnh</h3>
+        <div id="size-options" class="chip-row">
+          <button class="chip" data-size="3">3×3<small>9 mảnh</small></button>
+          <button class="chip" data-size="4">4×4<small>16 mảnh</small></button>
+          <button class="chip" data-size="5">5×5<small>25 mảnh</small></button>
+          <button class="chip" data-size="6">6×6<small>36 mảnh</small></button>
+        </div>
+        <label class="toggle">
+          <input id="opt-rotate" type="checkbox" checked />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span>Xoay mảnh ngẫu nhiên <small>(chạm để xoay lại)</small></span>
+        </label>
+        <button id="btn-start" class="btn btn-primary wide">Bắt đầu</button>
+      </div>
+    </section>
+
+    <!-- Bảng xếp hạng -->
+    <section id="screen-rank" class="screen">
+      <div class="topbar">
+        <button class="icon-btn" data-nav="home" aria-label="Quay lại">←</button>
+        <span class="topbar-title">🏆 Bảng xếp hạng</span>
+      </div>
+      <form id="player-form" class="player-row">
+        <input id="player-name" maxlength="20" placeholder="Nhập tên của bạn" autocomplete="nickname" />
+        <button class="btn btn-secondary" type="submit">Lưu tên</button>
+      </form>
+      <div id="rank-tabs" class="tabs">
+        <button data-tab="all">Tất cả</button>
+        <button data-tab="3">3×3</button>
+        <button data-tab="4">4×4</button>
+        <button data-tab="5">5×5</button>
+        <button data-tab="6">6×6</button>
+        <button data-tab="mine">Của tôi</button>
+      </div>
+      <div id="rank-status" class="rank-status"></div>
+      <ol id="rank-list" class="rank-list"></ol>
+      <details class="score-help">
+        <summary>Cách tính điểm</summary>
+        <p>Điểm gốc = số mảnh × 100 (×1,5 nếu bật xoay). Ghép xong trong <b>6 giây/mảnh</b> (9 giây/mảnh nếu có xoay) được đúng điểm gốc; càng nhanh điểm càng cao, tối đa gấp đôi; càng chậm điểm càng giảm.</p>
+      </details>
+    </section>
+
+    <!-- Màn chơi -->
+    <section id="screen-game" class="screen">
+      <div class="topbar game-bar">
+        <button id="btn-menu" class="icon-btn" aria-label="Về trang chủ">⌂</button>
+        <div class="stats">
+          <span title="Thời gian">⏱ <b id="stat-time">0:00</b></span>
+          <span title="Số nước đi">👆 <b id="stat-moves">0</b></span>
+          <span title="Số lần đổi mảnh">🔀 <b id="stat-swaps">0</b></span>
+          <span title="Mảnh đúng">✔ <b id="stat-correct">0/0</b></span>
+        </div>
+        <button class="icon-btn music-btn" aria-label="Nhạc nền">🔊</button>
+        <button id="btn-hint" class="icon-btn" aria-label="Xem ảnh gốc">💡</button>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board">
+          <img id="board-hint" class="board-hint" alt="" />
+        </div>
+      </div>
+
+      <div id="tray" class="tray">
+        <div class="tray-slot" id="tray-slot"></div>
+        <div class="tray-side">
+          <button id="btn-draw" class="btn btn-secondary">🔀 Đổi mảnh</button>
+          <div class="tray-info"><b id="pool-count">0</b> mảnh trong kho</div>
+          <div class="tray-help" id="tray-help">Chạm mảnh để xoay · Kéo lên bảng để đặt</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Thắng -->
+    <div id="win-overlay" class="overlay hidden">
+      <div class="win-card">
+        <div class="win-title">🎉 Hoàn thành!</div>
+        <div class="win-top">
+          <img id="win-image" class="win-image" alt="Ảnh hoàn chỉnh" />
+          <div class="win-score">
+            <small>Điểm</small>
+            <b id="win-score">0</b>
+            <span id="win-best" class="win-best"></span>
+          </div>
+        </div>
+        <div class="win-stats">
+          <div><small>Thời gian</small><b id="win-time"></b></div>
+          <div><small>Nước đi</small><b id="win-moves"></b></div>
+          <div><small>Đổi mảnh</small><b id="win-swaps"></b></div>
+        </div>
+        <form id="win-name-form" class="player-row hidden">
+          <input id="win-name" maxlength="20" placeholder="Tên của bạn" autocomplete="nickname" />
+          <button class="btn btn-primary" type="submit">Lưu điểm</button>
+        </form>
+        <div id="win-rank" class="win-rank"></div>
+        <button id="btn-again" class="btn btn-primary wide">Chơi lại ảnh này</button>
+        <div class="win-actions">
+          <button id="btn-win-rank" class="btn btn-ghost">🏆 Xếp hạng</button>
+          <button id="btn-other" class="btn btn-ghost">Ảnh khác</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gợi ý: ảnh gốc đầy đủ -->
+    <div id="hint-overlay" class="overlay hidden">
+      <div class="hint-card">
+        <img id="hint-image" alt="Ảnh gốc" />
+        <p>Chạm vào bất kỳ đâu để quay lại</p>
+      </div>
+    </div>
+
+    <!-- Nhạc nền -->
+    <div id="music-overlay" class="overlay hidden">
+      <div class="music-card">
+        <div class="music-title">🎵 Nhạc nền</div>
+        <label class="toggle">
+          <input id="music-on" type="checkbox" />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          <span>Bật nhạc</span>
+        </label>
+        <label class="volume-row">
+          <span>🔈</span>
+          <input id="music-volume" type="range" min="0" max="1" step="0.05" />
+          <span>🔊</span>
+        </label>
+        <div class="chip-row two">
+          <button class="chip" data-source="default">Nhạc mặc định<small>Hộp nhạc nhẹ nhàng</small></button>
+          <button class="chip" data-source="custom">Nhạc của bạn<small id="music-name">Chưa chọn bài</small></button>
+        </div>
+        <label class="btn btn-secondary wide">
+          <input id="music-file" type="file" accept="audio/*" hidden />
+          📁 Chọn bài nhạc từ máy
+        </label>
+        <button id="music-close" class="btn btn-primary wide">Xong</button>
+      </div>
+    </div>
+
+    <!-- Hộp xác nhận -->
+    <div id="confirm-overlay" class="overlay hidden">
+      <div class="confirm-card">
+        <p id="confirm-text"></p>
+        <div class="confirm-actions">
+          <button id="confirm-no" class="btn btn-ghost">Ở lại</button>
+          <button id="confirm-yes" class="btn btn-primary">Đồng ý</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

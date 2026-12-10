@@ -1,0 +1,62 @@
+# Tự động build file APK mỗi khi đẩy code lên nhánh main (hoặc bấm "Run workflow" trong tab Actions).
+# Kết quả: một bản phát hành (Release) mới chứa file ghep-hinh.apk để tải và cài lên điện thoại.
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # để tạo Release chứa file APK
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Build web và đồng bộ sang Android
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../ghep-hinh.apk
+
+      - name: Lưu APK trong tab Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghep-hinh-apk
+          path: ghep-hinh.apk
+
+      - name: Tạo Release để tải APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Ghép Hình – bản ${{ github.run_number }}
+          body: |
+            Tải file **ghep-hinh.apk** bên dưới về điện thoại Android rồi mở để cài.
+            (Điện thoại có thể hỏi quyền "Cài ứng dụng không rõ nguồn" — hãy cho phép.)
+
+            Commit: ${{ github.sha }}
+          files: ghep-hinh.apk
+          make_latest: true

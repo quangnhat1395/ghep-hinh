@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ghép Hình</string>
+    <string name="title_activity_main">Ghép Hình</string>
+    <string name="package_name">com.ghephinh.app</string>
+    <string name="custom_url_scheme">com.ghephinh.app</string>
+</resources>

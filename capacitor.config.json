@@ -1,0 +1,8 @@
+{
+  "appId": "com.ghephinh.app",
+  "appName": "Ghép Hình",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#1b1530"
+  }
+}
