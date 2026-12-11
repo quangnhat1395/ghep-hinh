@@ -375,6 +375,55 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chip-row.two { grid-template-columns: 1fr 1fr; }
 .chip-row.two .chip { font-size: 15px; padding: 12px 6px; }
 .chip-row.two .chip small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ---------- căn chỉnh ảnh ---------- */
+.crop-body { display: flex; flex-direction: column; gap: 14px; }
+.crop-frame {
+  position: relative;
+  width: min(100%, 460px, calc(100dvh - 300px));
+  aspect-ratio: 1;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+  touch-action: none;
+  cursor: grab;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 0 0 2px var(--accent-2);
+}
+.crop-frame.dragging { cursor: grabbing; }
+.crop-frame img {
+  position: absolute; left: 0; top: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  pointer-events: none;
+  user-select: none;
+}
+/* lưới 3×3 giúp căn bố cục */
+.crop-grid {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% - 0.5px), rgb(255 255 255 / 0.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% - 0.5px), rgb(255 255 255 / 0.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.crop-frame.dragging .crop-grid { opacity: 1; }
+.crop-help { margin: 0; text-align: center; color: var(--muted); font-size: 13px; }
+
+/* ---------- ảnh của bạn ---------- */
+.sample { position: relative; }
+.sample img.thumb { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.sample .del {
+  position: absolute; top: 6px; right: 6px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff; font-size: 14px;
+  display: grid; place-items: center;
+}
+.btn.saved { background: transparent; color: var(--good); border: 1.5px solid var(--good); pointer-events: none; }
+
 .hint-card {
   width: min(100%, 520px);
   display: flex; flex-direction: column; align-items: center; gap: 12px;

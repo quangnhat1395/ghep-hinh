@@ -1,5 +1,7 @@
 import { createGame, autoSolve, edgesOf } from './game.js';
-import { prepareSquareImage, readFileAsDataURL, slice } from './image.js';
+import { readFileAsDataURL, slice } from './image.js';
+import { Cropper } from './cropper.js';
+import { listImages, saveImage, deleteImage } from './gallery.js';
 import { SAMPLES, renderSample } from './samples.js';
 import { GameView, formatTime } from './ui.js';
 import { Music } from './music.js';
@@ -14,6 +16,9 @@ const PREF_KEY = 'ghephinh.prefs.v1';
 const $ = (id) => document.getElementById(id);
 
 let selectedImage = null; // dataURL vuông đã chuẩn bị
+// Nguồn ảnh đang chơi: 'sample' (kho có sẵn) | 'upload' (vừa tải lên) | 'saved' (kho của bạn)
+let imageSource = { type: 'sample' };
+const cropper = new Cropper($('crop-frame'), $('crop-img'), $('crop-zoom'));
 let prefs = { size: 3, rotate: true, music: { on: true, volume: 0.6, source: 'default' }, ...loadJSON(PREF_KEY) };
 const music = new Music(prefs.music);
 let view = null;
@@ -46,7 +51,10 @@ function clearSave() {
 function show(name) {
   currentScreen = name;
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
-  if (name === 'home') refreshContinue();
+  if (name === 'home') {
+    refreshContinue();
+    renderMyImages();
+  }
 }
 
 function toast(msg) {
@@ -101,27 +109,57 @@ function chooseSample(sample) {
   setTimeout(() => {
     const canvas = renderSample(sample, 1024);
     selectedImage = canvas.toDataURL('image/jpeg', 0.9);
-    $('setup-preview').src = selectedImage;
-    syncSetup();
-    show('setup');
+    imageSource = { type: 'sample' };
+    openSetup();
   }, 30);
+}
+
+function openSetup() {
+  $('setup-preview').src = selectedImage;
+  syncSetup();
+  show('setup');
+}
+
+// ---------- ảnh của bạn ----------
+async function renderMyImages() {
+  const list = await listImages();
+  const grid = $('my-grid');
+  grid.innerHTML = '';
+  $('my-images').classList.toggle('hidden', list.length === 0);
+  for (const rec of list) {
+    const btn = document.createElement('button');
+    btn.className = 'sample';
+    const img = document.createElement('img');
+    img.className = 'thumb';
+    img.src = rec.thumb;
+    img.alt = '';
+    const label = document.createElement('span');
+    const d = new Date(rec.createdAt);
+    label.textContent = `Lưu ngày ${d.getDate()}/${d.getMonth() + 1}`;
+    const del = document.createElement('span');
+    del.className = 'del';
+    del.setAttribute('role', 'button');
+    del.setAttribute('aria-label', 'Xoá ảnh khỏi kho');
+    del.textContent = '✕';
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!(await confirmBox('Xoá ảnh này khỏi "Ảnh của bạn"?'))) return;
+      await deleteImage(rec.id);
+      renderMyImages();
+    });
+    btn.append(img, label, del);
+    btn.addEventListener('click', () => {
+      selectedImage = rec.image;
+      imageSource = { type: 'saved', id: rec.id };
+      openSetup();
+    });
+    grid.appendChild(btn);
+  }
 }
 
 function refreshContinue() {
   const save = loadJSON(SAVE_KEY);
   $('btn-continue').classList.toggle('hidden', !(save && !save.state.solved));
-}
-
-async function chooseImage(src) {
-  try {
-    selectedImage = await prepareSquareImage(src);
-  } catch (err) {
-    toast('Không đọc được ảnh này, thử ảnh khác nhé');
-    return;
-  }
-  $('setup-preview').src = selectedImage;
-  syncSetup();
-  show('setup');
 }
 
 $('file-input').addEventListener('change', async (e) => {
@@ -130,10 +168,18 @@ $('file-input').addEventListener('change', async (e) => {
   if (!file) return;
   try {
     const url = await readFileAsDataURL(file);
-    await chooseImage(url);
+    show('crop'); // hiện khung trước để biết kích thước
+    await cropper.open(url);
   } catch {
+    show('home');
     toast('Không đọc được ảnh này, thử ảnh khác nhé');
   }
+});
+
+$('btn-crop-done').addEventListener('click', () => {
+  selectedImage = cropper.result();
+  imageSource = { type: 'upload' };
+  openSetup();
 });
 
 // ---------- thiết lập ----------
@@ -182,7 +228,7 @@ async function startGame(state, image) {
 function persist() {
   if (!view) return;
   view.flushTime();
-  if (!saveJSON(SAVE_KEY, { state: view.state, image: selectedImage })) {
+  if (!saveJSON(SAVE_KEY, { state: view.state, image: selectedImage, source: imageSource })) {
     // ảnh quá lớn cho localStorage: bỏ qua, ván vẫn chơi bình thường
   }
 }
@@ -203,6 +249,7 @@ $('btn-menu').addEventListener('click', leaveGame);
 $('btn-continue').addEventListener('click', () => {
   const save = loadJSON(SAVE_KEY);
   if (!save) return refreshContinue();
+  imageSource = save.source || { type: 'sample' };
   startGame(save.state, save.image);
 });
 
@@ -220,6 +267,11 @@ function showWin() {
   countUp($('win-score'), score);
   $('win-best').textContent =
     prevBest === 0 ? '' : score > prevBest ? '🎉 Kỷ lục cá nhân mới!' : `Kỷ lục của bạn: ${prevBest}`;
+
+  const saveBtn = $('btn-save-image');
+  saveBtn.classList.toggle('hidden', imageSource.type !== 'upload');
+  saveBtn.classList.remove('saved');
+  saveBtn.textContent = '⭐ Lưu ảnh vào kho để chơi lại';
 
   pendingWin = { size: s.size, rotate: s.rotate, timeMs: time, score };
   $('win-rank').textContent = '';
@@ -272,6 +324,19 @@ $('win-name-form').addEventListener('submit', (e) => {
   $('win-name').blur();
   $('win-name-form').classList.add('hidden');
   sendWinScore();
+});
+
+$('btn-save-image').addEventListener('click', async () => {
+  const btn = $('btn-save-image');
+  if (imageSource.type !== 'upload') return;
+  try {
+    const rec = await saveImage(selectedImage);
+    imageSource = { type: 'saved', id: rec.id };
+    btn.classList.add('saved');
+    btn.textContent = '✓ Đã lưu vào "Ảnh của bạn"';
+  } catch {
+    toast('Không lưu được ảnh (bộ nhớ đầy?)');
+  }
 });
 
 /** Rời màn thắng mà chưa nhập tên: vẫn lưu điểm trên máy, không gửi online. */
@@ -465,7 +530,7 @@ async function setupNative() {
         $('btn-other').click();
       } else if (currentScreen === 'game') {
         leaveGame();
-      } else if (currentScreen === 'setup' || currentScreen === 'rank') {
+      } else if (currentScreen === 'setup' || currentScreen === 'rank' || currentScreen === 'crop') {
         show('home');
       } else {
         App.exitApp();
@@ -478,6 +543,7 @@ async function setupNative() {
 
 buildSamples();
 refreshContinue();
+renderMyImages();
 setupNative();
 syncMusicUI();
 music.load().then(() => {

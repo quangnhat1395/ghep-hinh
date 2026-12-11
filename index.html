@@ -23,8 +23,33 @@
         📷 Tải ảnh từ máy
       </label>
       <button id="btn-rank" class="btn btn-secondary wide rank-entry">🏆 Bảng xếp hạng</button>
+      <div id="my-images" class="hidden">
+        <h2 class="section-title">Ảnh của bạn</h2>
+        <div id="my-grid" class="sample-grid"></div>
+      </div>
       <h2 class="section-title">Kho ảnh có sẵn</h2>
       <div id="sample-grid" class="sample-grid"></div>
+    </section>
+
+    <!-- Căn chỉnh ảnh tải lên -->
+    <section id="screen-crop" class="screen">
+      <div class="topbar">
+        <button class="icon-btn" data-nav="home" aria-label="Quay lại">←</button>
+        <span class="topbar-title">Căn chỉnh ảnh</span>
+      </div>
+      <div class="crop-body">
+        <div id="crop-frame" class="crop-frame">
+          <img id="crop-img" alt="Ảnh đang căn chỉnh" draggable="false" />
+          <div class="crop-grid" aria-hidden="true"></div>
+        </div>
+        <p class="crop-help">Kéo ảnh để chọn vị trí · Chụm 2 ngón hoặc kéo thanh bên dưới để phóng to</p>
+        <label class="volume-row">
+          <span>➖</span>
+          <input id="crop-zoom" type="range" min="1" max="5" step="0.01" value="1" aria-label="Phóng to" />
+          <span>➕</span>
+        </label>
+        <button id="btn-crop-done" class="btn btn-primary wide">Tiếp tục</button>
+      </div>
     </section>
 
     <!-- Thiết lập -->
@@ -129,6 +154,7 @@
           <button class="btn btn-primary" type="submit">Lưu điểm</button>
         </form>
         <div id="win-rank" class="win-rank"></div>
+        <button id="btn-save-image" class="btn btn-secondary wide hidden">⭐ Lưu ảnh vào kho để chơi lại</button>
         <button id="btn-again" class="btn btn-primary wide">Chơi lại ảnh này</button>
         <div class="win-actions">
           <button id="btn-win-rank" class="btn btn-ghost">🏆 Xếp hạng</button>

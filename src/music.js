@@ -14,31 +14,9 @@ const SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91];
 const BEAT = 60 / 64; // giây mỗi phách (64 bpm)
 
 // ---------- lưu file nhạc của người dùng (IndexedDB) ----------
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open('ghephinh', 1);
-    req.onupgradeneeded = () => req.result.createObjectStore('files');
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function dbPut(key, value) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('files', 'readwrite');
-    tx.objectStore('files').put(value, key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-async function dbGet(key) {
-  const db = await openDB();
-  return new Promise((resolve, reject) => {
-    const req = db.transaction('files').objectStore('files').get(key);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
+import { dbGet as get, dbPut as put } from './db.js';
+const dbGet = (key) => get('files', key);
+const dbPut = (key, value) => put('files', value, key);
 
 export class Music {
   constructor({ on = true, volume = 0.6, source = 'default' } = {}) {
